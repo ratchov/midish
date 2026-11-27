@@ -558,7 +558,7 @@ blt_fac(struct exec *o, struct data **r)
 unsigned
 blt_getfac(struct exec *o, struct data **r)
 {
-	*r = data_newlong(usong->tempo_factor * 100 / 0x100);
+	*r = data_newlong(0x100 * 100 / usong->tempo_factor);
 	return 1;
 }
 
