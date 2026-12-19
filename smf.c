@@ -30,6 +30,7 @@
 #include "conv.h"
 
 #define MAXTRACKNAME 100
+#define META_TRACK_NAME		"Tempo"
 
 char smftype_header[4] = { 'M', 'T', 'h', 'd' };
 char smftype_track[4]  = { 'M', 'T', 'r', 'k' };
@@ -344,6 +345,28 @@ smf_putheader(struct smf *o, char *hdr, unsigned len)
 }
 
 /*
+ * put the given chunk header with the given magic and size field
+ */
+void
+smf_putname(struct smf *o, unsigned *used, char *name)
+{
+	size_t len;
+
+	/* delta ticks */
+	smf_putvar(o, used, 0);
+
+	/* the actual event */
+	len = strlen(name);
+	smf_putc(o, used, 0xff);
+	smf_putc(o, used, 0x03);
+	smf_putvar(o, used, len);
+	while (len > 0) {
+		smf_putc(o, used, *name++);
+		len--;
+	}
+}
+
+/*
  * store a track in the smf
  */
 void
@@ -522,8 +545,10 @@ song_exportsmf(struct song *o, char *filename)
 	 * write the tempo track
 	 */
 	used = 0;
+	smf_putname(&f, &used, META_TRACK_NAME);
 	smf_puttrack(&f, &used, o, &o->meta);
 	smf_putheader(&f, smftype_track, used);
+	smf_putname(&f, NULL, META_TRACK_NAME);
 	smf_puttrack(&f, NULL, o, &o->meta);
 
 	/*
@@ -531,8 +556,10 @@ song_exportsmf(struct song *o, char *filename)
 	 */
 	SONG_FOREACH_SX(o, s) {
 		used = 0;
+		smf_putname(&f, &used, s->name.str);
 		smf_putsx(&f, &used, o, s);
 		smf_putheader(&f, smftype_track, used);
+		smf_putname(&f, NULL, s->name.str);
 		smf_putsx(&f, NULL, o, s);
 	}
 
@@ -543,8 +570,10 @@ song_exportsmf(struct song *o, char *filename)
 		if (i->isinput)
 			continue;
 		used = 0;
+		smf_putname(&f, &used, i->name.str);
 		smf_puttrack(&f, &used, o, &i->conf);
 		smf_putheader(&f, smftype_track, used);
+		smf_putname(&f, NULL, i->name.str);
 		smf_puttrack(&f, NULL, o, &i->conf);
 	}
 
@@ -553,8 +582,10 @@ song_exportsmf(struct song *o, char *filename)
 	 */
 	SONG_FOREACH_TRK(o, t) {
 		used = 0;
+		smf_putname(&f, &used, t->name.str);
 		smf_puttrack(&f, &used, o, &t->track);
 		smf_putheader(&f, smftype_track, used);
+		smf_putname(&f, NULL, t->name.str);
 		smf_puttrack(&f, NULL, o, &t->track);
 	}
 	smf_close(&f);
